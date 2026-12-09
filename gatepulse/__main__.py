@@ -15,19 +15,42 @@ GATE_COLOR = (70, 210, 250)
 
 
 class GateSelection:
-    def __init__(self):
+    def __init__(self, default_direction: str):
+        self.default_direction = default_direction
         self.first: tuple[int, int] | None = None
         self.cursor: tuple[int, int] | None = None
         self.gate: GateLine | None = None
+        self.in_direction: str | None = None
+
+    def direction_at(self, point: tuple[int, int] | None) -> str | None:
+        if self.gate is None or point is None:
+            return None
+        offset = self.gate.offset(point)
+        if abs(offset) < 1:
+            return None
+        return "right" if offset > 0 else "left"
+
+    @property
+    def preview_direction(self) -> str:
+        return self.direction_at(self.cursor) or self.default_direction
+
+    def confirm_direction(self) -> None:
+        if self.gate is not None and self.in_direction is None:
+            self.in_direction = self.preview_direction
 
     def on_mouse(self, event, x, y, _flags, _userdata):
-        if self.gate is not None or not (0 <= x < FRAME_WIDTH and 0 <= y < FRAME_HEIGHT):
+        if self.in_direction is not None or not (0 <= x < FRAME_WIDTH and 0 <= y < FRAME_HEIGHT):
             return
         self.cursor = (x, y)
         if event == cv2.EVENT_RBUTTONDOWN:
-            self.first = None
-        if event == cv2.EVENT_LBUTTONDOWN:
-            if self.first is None:
+            if self.gate is not None:
+                self.gate = None
+            else:
+                self.first = None
+        elif event == cv2.EVENT_LBUTTONDOWN:
+            if self.gate is not None:
+                self.in_direction = self.direction_at(self.cursor)
+            elif self.first is None:
                 self.first = self.cursor
             elif self.first != self.cursor:
                 start, end = sorted((self.first, self.cursor), key=lambda point: (point[1], point[0]))
@@ -35,7 +58,10 @@ class GateSelection:
 
     def draw(self, frame):
         instruction = "Click the first endpoint"
-        if self.first is not None:
+        if self.gate is not None:
+            instruction = "Click the entry side  |  Enter accepts arrow  |  Right-click to undo"
+            draw_gate(frame, self.gate, self.preview_direction)
+        elif self.first is not None:
             instruction = "Click the second endpoint  |  Right-click to undo"
             cv2.circle(frame, self.first, 4, GATE_COLOR, cv2.FILLED, cv2.LINE_AA)
             if self.cursor is not None:
@@ -52,10 +78,10 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
                         default=(640, 640), help="Static ONNX input size (default: 640 640)")
     placement = parser.add_mutually_exclusive_group()
     placement.add_argument("--line-x", type=int, default=320, help="Vertical gate position (default: 320)")
-    placement.add_argument("--draw-line", action="store_true", help="Click both gate endpoints before counting")
+    placement.add_argument("--draw-line", action="store_true", help="Click the gate endpoints and entry side")
     placement.add_argument("--preview", action="store_true", help="Draw a gate on video without a detection model")
     parser.add_argument("--in-direction", choices=("right", "left"), default="right",
-                        help="Direction of vehicles entering (default: right)")
+                        help="Entry direction for a fixed gate and initial arrow for manual setup (default: right)")
     parser.add_argument("--deadband", type=int, default=8, help="Gate tolerance in pixels")
     parser.add_argument("--capacity", type=int, default=20, help="Parking capacity (default: 20)")
     parser.add_argument("--max-distance", type=float, default=80, help="Maximum tracking jump in pixels")
@@ -130,8 +156,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     source = int(args.source) if args.source.isdecimal() else args.source
     tracker = CentroidTracker(args.max_distance, args.max_missed)
-    selection = GateSelection() if args.draw_line or args.preview else None
+    selection = GateSelection(args.in_direction) if args.draw_line or args.preview else None
     gate = None if selection else GateLine((args.line_x, 0), (args.line_x, FRAME_HEIGHT - 1))
+    in_direction = args.in_direction
     counter = None
     capture = None
     window_open = False
@@ -171,7 +198,8 @@ def main(argv: list[str] | None = None) -> int:
 
         while True:
             if selection:
-                gate = selection.gate
+                gate = selection.gate if selection.in_direction is not None else None
+                in_direction = selection.in_direction or args.in_direction
             selecting_file = selection is not None and gate is None and isinstance(source, str)
             if not pending_frame:
                 ok, raw_frame = capture.read()
@@ -185,16 +213,16 @@ def main(argv: list[str] | None = None) -> int:
             frame = cv2.resize(raw_frame, (FRAME_WIDTH, FRAME_HEIGHT), interpolation=cv2.INTER_AREA)
             if gate is not None and detector is not None:
                 if counter is None:
-                    counter = GateCounter(gate, args.deadband, args.capacity, args.in_direction)
+                    counter = GateCounter(gate, args.deadband, args.capacity, in_direction)
                 tracks = tracker.update(detector.detect(frame))
                 counter.update(tracks)
                 frames += 1
 
             if not args.headless:
                 if counter is not None:
-                    draw_hud(frame, tracks, counter, args.in_direction)
+                    draw_hud(frame, tracks, counter, in_direction)
                 elif gate is not None:
-                    draw_gate(frame, gate, args.in_direction)
+                    draw_gate(frame, gate, in_direction)
                     draw_prompt(frame, "Preview  |  R to redraw  |  Q to quit")
                 elif selection:
                     selection.draw(frame)
@@ -204,9 +232,12 @@ def main(argv: list[str] | None = None) -> int:
                     break
                 if cv2.getWindowProperty(WINDOW, cv2.WND_PROP_VISIBLE) < 1:
                     break
-                if args.preview and key == ord("r") and selection is not None:
-                    selection = GateSelection()
-                    cv2.setMouseCallback(WINDOW, selection.on_mouse)
+                if selection is not None:
+                    if key in (10, 13):
+                        selection.confirm_direction()
+                    elif args.preview and key == ord("r"):
+                        selection = GateSelection(args.in_direction)
+                        cv2.setMouseCallback(WINDOW, selection.on_mouse)
     except (cv2.error, ValueError) as error:
         print(f"GatePulse: {error}", file=sys.stderr)
         return 1
