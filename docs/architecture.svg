@@ -1,0 +1,95 @@
+<svg class="dark " xmlns="http://www.w3.org/2000/svg" viewBox="0 0 616.5 778" width="616.5" height="778" id="mc5f6a1__root" data-diagram-type="ascii">
+  <style data-mercat-style="universal">.mercat text{font-family:'Google Sans',Roboto,Arial,sans-serif;fill:var(--m-text);dominant-baseline:central}.mercat .m-node .m-shape{fill:var(--m-node-fill);stroke:var(--m-node-stroke);stroke-width:1.5px}.mercat .m-edge .m-path{fill:none;stroke:var(--m-line);stroke-width:1.5px}.mercat .m-group .m-shape{fill:var(--m-group-fill);stroke:var(--m-group-stroke);stroke-width:1px}.mercat .m-group .m-label{fill:var(--m-group-text)}.mercat .t-heading{font-size:14px;font-weight:600}.mercat .t-label{font-size:13px;font-weight:500}</style>
+  <style data-mercat-style="theme-light">#mc5f6a1__root{--m-bg:#ffffff;--m-text:#1f1f1f;--m-line:#545454;--m-node-fill:#f8f9fa;--m-node-stroke:#747775;--m-group-fill:#f8f9fa;--m-group-stroke:#747775;--m-group-text:#1f1f1f}</style>
+  <style data-mercat-style="theme-dark">#mc5f6a1__root.dark{--m-bg:#1f1f1f;--m-text:#e3e3e3;--m-line:#bfbfbf;--m-node-fill:#2d2e30;--m-node-stroke:#8e918f;--m-group-fill:#2d2e30;--m-group-stroke:#8e918f;--m-group-text:#e3e3e3}</style>
+  <style data-mercat-style="type">#mc5f6a1__root .outer-box{fill:var(--m-text);stroke:var(--m-node-stroke);stroke-width:1.75px;fill-opacity:0.06}#mc5f6a1__root .rect-pill{fill:var(--m-bg);stroke:var(--m-node-stroke);stroke-width:1.5px}#mc5f6a1__root .header-text{fill:var(--m-text);font-size:14px;font-weight:600;white-space:pre}#mc5f6a1__root .label-text{fill:var(--m-text);font-size:13px;font-weight:500;white-space:pre}#mc5f6a1__root .arrow-line{fill:none;stroke:var(--m-line);stroke-width:1.5px;stroke-linecap:round;stroke-linejoin:round}</style>
+  <style data-mercat-style="diagram">#mc5f6a1__root text{font-family:Google Sans Mono, Roboto Mono, monospace}</style>
+  <g class="mercat mercat-ascii">
+    <defs>
+      <marker id="mc5f6a1__mk-arrow" refX="9.45" refY="3.4" markerWidth="10.8" markerHeight="6.8" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+        <path d="M 0 0 L 10.8 3.4 L 0 6.8 Z" class="m-marker" fill="var(--m-line)" stroke="none"/>
+      </marker>
+    </defs>
+    <g class="m-group shape outer cluster" id="mc5f6a1__group__g0" data-role="group">
+      <rect x="15" y="15" width="586.5" height="110" class="m-shape outer-box"/>
+      <text x="304" y="48" class="m-label t-heading header-text" text-anchor="middle">1. INPUT &amp; PRE-PROCESSING</text>
+    </g>
+    <g class="m-group shape outer cluster" id="mc5f6a1__group__g1" data-role="group">
+      <rect x="15" y="169" width="586.5" height="264" class="m-shape outer-box"/>
+      <text x="219" y="246" class="m-label t-label label-text" text-anchor="start">──► Detects 'Bike' &amp; 'Car' Bounding Boxes</text>
+      <text x="227.5" y="312" class="m-label t-label label-text" text-anchor="start">──► Extracts Center (cx, cy) of each Box</text>
+      <text x="227.5" y="378" class="m-label t-label label-text" text-anchor="start">──► Matches with previous frame &amp; assigns</text>
+      <text x="304" y="202" class="m-label t-heading header-text" text-anchor="middle">2. DETECTION &amp; TRACKING ENGINE</text>
+      <text x="304" y="411" class="m-label t-label label-text" text-anchor="middle">Persistent ID (#1, #2, #3...)</text>
+    </g>
+    <g class="m-group shape outer cluster" id="mc5f6a1__group__g2" data-role="group">
+      <rect x="15" y="477" width="586.5" height="286" class="m-shape outer-box"/>
+      <text x="210.5" y="554" class="m-label t-label label-text" text-anchor="start">──► Checks Line Crossing Direction:</text>
+      <text x="210.5" y="664" class="m-label t-label label-text" text-anchor="start">──► Inside = Max(0, Total_IN - Total_OUT)</text>
+      <text x="219" y="730" class="m-label t-label label-text" text-anchor="start">──► Renders Boxes, IDs, Live Counts &amp; Alert</text>
+      <text x="304" y="510" class="m-label t-heading header-text" text-anchor="middle">3. COUNTING LOGIC &amp; UI OVERLAY</text>
+      <text x="304" y="598" class="m-label t-label label-text" text-anchor="middle">• Left-to-Right  ──► IN + 1</text>
+      <text x="304" y="620" class="m-label t-label label-text" text-anchor="middle">• Right-to-Left  ──► OUT + 1</text>
+    </g>
+    <g class="m-node shape inner" id="mc5f6a1__node__n3" data-role="step">
+      <rect x="42.5" y="82" width="174.5" height="20" rx="3" ry="3" class="m-shape rect-pill"/>
+      <text x="129.75" y="92" class="m-label t-label label-text" text-anchor="middle">Webcam / Video Feed</text>
+    </g>
+    <g class="m-node shape inner" id="mc5f6a1__node__n4" data-role="step">
+      <rect x="263.5" y="82" width="149" height="20" rx="3" ry="3" class="m-shape rect-pill"/>
+      <text x="338" y="92" class="m-label t-label label-text" text-anchor="middle">Resize (640x480)</text>
+    </g>
+    <g class="m-node shape inner" id="mc5f6a1__node__n5" data-role="step">
+      <rect x="459" y="82" width="115" height="20" rx="3" ry="3" class="m-shape rect-pill"/>
+      <text x="516.5" y="92" class="m-label t-label label-text" text-anchor="middle">Frame Buffer</text>
+    </g>
+    <g class="m-node shape inner" id="mc5f6a1__node__n6" data-role="step">
+      <rect x="42.5" y="236" width="166" height="20" rx="3" ry="3" class="m-shape rect-pill"/>
+      <text x="125.5" y="246" class="m-label t-label label-text" text-anchor="middle">YOLOv8n-ONNX Model</text>
+    </g>
+    <g class="m-node shape inner" id="mc5f6a1__node__n7" data-role="step">
+      <rect x="42.5" y="302" width="174.5" height="20" rx="3" ry="3" class="m-shape rect-pill"/>
+      <text x="129.75" y="312" class="m-label t-label label-text" text-anchor="middle">Centroid Calculator</text>
+    </g>
+    <g class="m-node shape inner" id="mc5f6a1__node__n8" data-role="step">
+      <rect x="42.5" y="368" width="157.5" height="20" rx="3" ry="3" class="m-shape rect-pill"/>
+      <text x="121.25" y="378" class="m-label t-label label-text" text-anchor="middle">Euclidean Tracker</text>
+    </g>
+    <g class="m-node shape inner" id="mc5f6a1__node__n9" data-role="step">
+      <rect x="42.5" y="544" width="157.5" height="20" rx="3" ry="3" class="m-shape rect-pill"/>
+      <text x="121.25" y="554" class="m-label t-label label-text" text-anchor="middle">Virtual Gate Line</text>
+    </g>
+    <g class="m-node shape inner" id="mc5f6a1__node__n10" data-role="step">
+      <rect x="42.5" y="654" width="149" height="20" rx="3" ry="3" class="m-shape rect-pill"/>
+      <text x="117" y="664" class="m-label t-label label-text" text-anchor="middle">Occupancy Engine</text>
+    </g>
+    <g class="m-node shape inner" id="mc5f6a1__node__n11" data-role="step">
+      <rect x="42.5" y="720" width="166" height="20" rx="3" ry="3" class="m-shape rect-pill"/>
+      <text x="125.5" y="730" class="m-label t-label label-text" text-anchor="middle">OpenCV HUD Display</text>
+    </g>
+    <g class="m-edge" id="mc5f6a1__edge__n3__n4__0" data-role="connector">
+      <line x1="217" y1="92" x2="262.15" y2="92" class="m-path arrow-line" marker-end="url(#mc5f6a1__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mc5f6a1__edge__n4__n5__0" data-role="connector">
+      <line x1="412.5" y1="92" x2="457.65" y2="92" class="m-path arrow-line" marker-end="url(#mc5f6a1__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mc5f6a1__edge__n6__n7__0" data-role="connector">
+      <line x1="121.25" y1="256" x2="121.25" y2="300.65" class="m-path arrow-line" marker-end="url(#mc5f6a1__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mc5f6a1__edge__n7__n8__0" data-role="connector">
+      <line x1="121.25" y1="322" x2="121.25" y2="366.65" class="m-path arrow-line" marker-end="url(#mc5f6a1__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mc5f6a1__edge__n9__n10__0" data-role="connector">
+      <line x1="121.25" y1="564" x2="121.25" y2="652.65" class="m-path arrow-line" marker-end="url(#mc5f6a1__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mc5f6a1__edge__n10__n11__0" data-role="connector">
+      <line x1="121.25" y1="674" x2="121.25" y2="718.65" class="m-path arrow-line" marker-end="url(#mc5f6a1__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mc5f6a1__edge__n4__n6__0" data-role="connector">
+      <line x1="308.25" y1="125" x2="308.25" y2="167.65" class="m-path arrow-line" marker-end="url(#mc5f6a1__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mc5f6a1__edge__n8__n9__0" data-role="connector">
+      <line x1="308.25" y1="433" x2="308.25" y2="475.65" class="m-path arrow-line" marker-end="url(#mc5f6a1__mk-arrow)"/>
+    </g>
+  </g>
+</svg>
