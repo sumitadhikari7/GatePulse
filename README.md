@@ -36,7 +36,7 @@ Use preview mode to place the gate without loading a model. Replace `1` with you
 python -m gatepulse --source 1 --preview
 ```
 
-Click both ends of the gate. The line can be vertical, horizontal, or diagonal. The arrow points in the **IN** direction. If it points the wrong way, relaunch with `--in-direction left`. Press **R** to draw again in preview mode.
+Click both ends of the gate, then click the side an entering vehicle moves toward. The line can be vertical, horizontal, or diagonal. The **IN** arrow follows the cursor until you choose a side. Press **Enter** to accept the displayed arrow or right-click to undo the last endpoint. Press **R** to draw again in preview mode.
 
 To draw the line and count vehicles in the same run, use `--draw-line` with a model:
 
@@ -44,7 +44,7 @@ To draw the line and count vehicles in the same run, use `--draw-line` with a mo
 python -m gatepulse --source 1 --model best.onnx --draw-line
 ```
 
-Counting starts after the second click and applies to crossings between the two endpoints. Draw the line again each time you launch. For a fixed vertical gate, use `--line-x` instead. Use `--deadband` to set the crossing tolerance in pixels.
+Counting starts after you confirm the entry side and applies to crossings between the two endpoints. Set the line and direction each time you launch. For a fixed vertical gate, use `--line-x` and `--in-direction left` if entering vehicles move from right to left. Use `--deadband` to set the crossing tolerance in pixels.
 
 ## System architecture
 
