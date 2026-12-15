@@ -12,6 +12,8 @@ from .tracking import CentroidTracker, GateCounter, GateLine, Track
 WINDOW = "GatePulse"
 FONT = cv2.FONT_HERSHEY_SIMPLEX
 GATE_COLOR = (70, 210, 250)
+HUD_HEIGHT = 58
+VEHICLE_COLORS = {"Car": (125, 225, 100), "Motorcycle": (255, 180, 80)}
 
 
 class GateSelection:
@@ -163,16 +165,19 @@ def draw_hud(frame, tracks: dict[int, Track], counter: GateCounter, in_direction
         if track.missed:
             continue
         x1, y1, x2, y2 = track.detection.box
-        color = (125, 225, 100) if track.detection.label == "Car" else (255, 180, 80)
+        color = VEHICLE_COLORS[track.detection.label]
         cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2)
-        cv2.putText(frame, f"#{track_id} {track.detection.label}", (x1, max(66, y1 - 6)),
+        cv2.putText(frame, f"#{track_id} {track.detection.label}", (x1, max(HUD_HEIGHT + 16, y1 - 6)),
                     FONT, 0.5, color, 2, cv2.LINE_AA)
 
-    cv2.rectangle(frame, (0, 0), (FRAME_WIDTH - 1, 49), (24, 24, 24), cv2.FILLED)
+    cv2.rectangle(frame, (0, 0), (FRAME_WIDTH - 1, HUD_HEIGHT - 1), (24, 24, 24), cv2.FILLED)
     counts = f"IN {counter.entries.total()}    OUT {counter.exits.total()}    INSIDE {counter.inside}/{counter.capacity}"
-    cv2.putText(frame, counts, (12, 31), FONT, 0.65, (240, 240, 240), 2, cv2.LINE_AA)
+    cv2.putText(frame, counts, (12, 23), FONT, 0.59, (240, 240, 240), 2, cv2.LINE_AA)
     if counter.full:
-        cv2.putText(frame, "PARKING FULL", (460, 31), FONT, 0.58, (85, 100, 255), 2, cv2.LINE_AA)
+        cv2.putText(frame, "PARKING FULL", (460, 23), FONT, 0.58, (85, 100, 255), 2, cv2.LINE_AA)
+    for index, (label, color) in enumerate(VEHICLE_COLORS.items()):
+        counts = f"{label}  IN {counter.entries[label]}  OUT {counter.exits[label]}"
+        cv2.putText(frame, counts, (12 + index * 260, 47), FONT, 0.51, color, 1, cv2.LINE_AA)
 
 
 def open_recording(path: Path, fps: float) -> cv2.VideoWriter:
@@ -305,7 +310,7 @@ def main(argv: list[str] | None = None) -> int:
         f"Frames {frames} | IN {counter.entries.total()} | OUT {counter.exits.total()} "
         f"| INSIDE {counter.inside}/{counter.capacity}{status}"
     )
-    for label in ("Car", "Motorcycle"):
+    for label in VEHICLE_COLORS:
         print(f"{label} | IN {counter.entries[label]} | OUT {counter.exits[label]}")
     return 0
 
