@@ -2,6 +2,7 @@ __pycache__/
 .pytest_cache/
 .venv/
 *.ipynb
+!/notebooks/gatepulse_cctv_finetune.ipynb
 *.mp4
 GatePulse*.zip
 *.onnx
