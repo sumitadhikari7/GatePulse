@@ -214,7 +214,9 @@ def main(argv: list[str] | None = None) -> int:
             if gate is not None and detector is not None:
                 if counter is None:
                     counter = GateCounter(gate, args.deadband, args.capacity, in_direction)
-                tracks = tracker.update(detector.detect(frame))
+                tracks = tracker.update(
+                    detector.detect(raw_frame, output_size=(FRAME_WIDTH, FRAME_HEIGHT))
+                )
                 counter.update(tracks)
                 frames += 1
 

@@ -26,11 +26,13 @@ class YoloDetector:
         self.labels = COCO_LABELS if coco else CUSTOM_LABELS
         self.class_count = 80 if coco else 2
 
-    def detect(self, frame: np.ndarray) -> list[Detection]:
-        height, width = frame.shape[:2]
-        scale = min(self.width / width, self.height / height)
-        resized_width = round(width * scale)
-        resized_height = round(height * scale)
+    def detect(
+        self, frame: np.ndarray, *, output_size: tuple[int, int] | None = None,
+    ) -> list[Detection]:
+        source_height, source_width = frame.shape[:2]
+        scale = min(self.width / source_width, self.height / source_height)
+        resized_width = max(1, round(source_width * scale))
+        resized_height = max(1, round(source_height * scale))
         left = (self.width - resized_width) // 2
         top = (self.height - resized_height) // 2
         resized = cv2.resize(frame, (resized_width, resized_height))
@@ -43,6 +45,7 @@ class YoloDetector:
             cv2.dnn.blobFromImage(padded, scalefactor=1 / 255, swapRB=True)
         )
         predictions = self.net.forward()
+        width, height = output_size or (source_width, source_height)
         return self._decode(predictions, left, top, resized_width / width,
                             resized_height / height, width, height)
 
