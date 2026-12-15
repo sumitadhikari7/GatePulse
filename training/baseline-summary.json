@@ -1,0 +1,90 @@
+{
+  "expected_counts": {
+    "entries": {
+      "Car": 0,
+      "Motorcycle": 1
+    },
+    "exits": {
+      "Car": 1,
+      "Motorcycle": 2
+    }
+  },
+  "observed_counts": {
+    "entries": {
+      "Car": 0,
+      "Motorcycle": 1
+    },
+    "exits": {
+      "Car": 0,
+      "Motorcycle": 2
+    }
+  },
+  "white_car_matches": 5,
+  "white_car_review_frames": 10,
+  "white_car_approach_matches": 2,
+  "white_car_approach_frames": 3,
+  "frames_with_multiple_boxes_on_white_car": 0,
+  "frames_with_motorcycle_prediction_on_white_car": 1,
+  "frame_checks": [
+    {
+      "frame": 63,
+      "car_match": true,
+      "overlapping_boxes": 1,
+      "motorcycle_on_car": false
+    },
+    {
+      "frame": 70,
+      "car_match": false,
+      "overlapping_boxes": 0,
+      "motorcycle_on_car": false
+    },
+    {
+      "frame": 77,
+      "car_match": true,
+      "overlapping_boxes": 1,
+      "motorcycle_on_car": false
+    },
+    {
+      "frame": 84,
+      "car_match": false,
+      "overlapping_boxes": 0,
+      "motorcycle_on_car": false
+    },
+    {
+      "frame": 91,
+      "car_match": false,
+      "overlapping_boxes": 1,
+      "motorcycle_on_car": true
+    },
+    {
+      "frame": 98,
+      "car_match": false,
+      "overlapping_boxes": 0,
+      "motorcycle_on_car": false
+    },
+    {
+      "frame": 105,
+      "car_match": false,
+      "overlapping_boxes": 0,
+      "motorcycle_on_car": false
+    },
+    {
+      "frame": 112,
+      "car_match": true,
+      "overlapping_boxes": 1,
+      "motorcycle_on_car": false
+    },
+    {
+      "frame": 119,
+      "car_match": true,
+      "overlapping_boxes": 1,
+      "motorcycle_on_car": false
+    },
+    {
+      "frame": 126,
+      "car_match": true,
+      "overlapping_boxes": 1,
+      "motorcycle_on_car": false
+    }
+  ]
+}

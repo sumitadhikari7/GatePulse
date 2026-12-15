@@ -1,6 +1,6 @@
 # Custom detector validation
 
-GatePulse’s custom YOLOv8n model completed 50 epochs of training from random initialization on a Colab Tesla T4 in approximately 16 minutes. The figures below come from the saved training notebook.
+GatePulse’s original custom YOLOv8n model completed 50 epochs of training from random initialization on a Colab Tesla T4 in approximately 16 minutes. The figures below come from the saved training notebook. The published weights are the later road-level fine-tuned checkpoint used in the gate comparison.
 
 ## Dataset
 
@@ -24,3 +24,16 @@ AP50 measures detection quality at an intersection-over-union threshold of 0.50.
 The notebook exported `best.onnx` from `best.pt` and verified that OpenCV could run a forward pass. The graph accepts a `(1, 3, 640, 640)` input and returns raw predictions with shape `(1, 6, 8400)`. The six channels contain four box coordinates and two class scores.
 
 These metrics describe object detection on the validation images. Measuring the end-to-end counter requires comparing GatePulse’s IN and OUT events with a manual tally on a separate recording.
+
+## Held-out parking-gate clip
+
+The CPU runs used the same 243-frame clip, diagonal gate, and entry direction. The reference crossings and ten white-car boxes were checked visually. A white-car box matched at IoU 0.50 or higher.
+
+| Detector | Motorcycle IN | Motorcycle OUT | Car OUT | White-car boxes matched |
+| --- | ---: | ---: | ---: | ---: |
+| Manual reference | 1 | 2 | 1 | 10 |
+| Custom YOLOv8n | 1 | 2 | 0 | 5 |
+| Pretrained YOLOv8n | 1 | 0 | 1 | 10 |
+| Combined detector | 1 | 2 | 1 | 10 |
+
+The combined result uses the published custom ONNX weights with the pretrained COCO model. These counts characterize one camera clip. The CCTV notebook provides a separate route to train and evaluate a new checkpoint. [Reference annotations](../training/holdout-reference.json)

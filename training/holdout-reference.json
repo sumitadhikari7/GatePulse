@@ -1,0 +1,22 @@
+{
+  "source": "test-video.mp4",
+  "coordinate_size": [640, 480],
+  "note": "Crossings and white-car boxes were assigned by visual review. Frames are zero-based. The line matches the previously drawn diagonal within display rounding.",
+  "expected": {
+    "entries": {"Car": 0, "Motorcycle": 1},
+    "exits": {"Car": 1, "Motorcycle": 2}
+  },
+  "white_car_boxes": {
+    "63": [113, 239, 299, 397],
+    "70": [182, 212, 357, 368],
+    "77": [245, 193, 394, 331],
+    "84": [295, 177, 437, 304],
+    "91": [349, 162, 464, 264],
+    "98": [385, 148, 487, 241],
+    "105": [420, 143, 507, 230],
+    "112": [443, 136, 523, 215],
+    "119": [468, 131, 540, 204],
+    "126": [489, 127, 552, 187]
+  },
+  "approach_frames": [63, 70, 77]
+}
