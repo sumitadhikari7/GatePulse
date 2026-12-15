@@ -89,12 +89,18 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--confidence", type=float, default=0.35, help="Minimum detector confidence")
     parser.add_argument("--iou", type=float, default=0.45, help="Overlap threshold for suppressing boxes")
     parser.add_argument("--headless", action="store_true", help="Process without opening a window")
+    parser.add_argument("--output", type=Path, help="Save annotated frames to a new MP4 file")
     args = parser.parse_args(argv)
 
     if any(size < 32 or size % 32 for size in args.input_size):
         parser.error("--input-size requires positive multiples of 32")
     if args.headless and (args.draw_line or args.preview):
         parser.error("--draw-line and --preview require a display")
+    if args.output is not None:
+        if args.preview or args.output.suffix.lower() != ".mp4":
+            parser.error("--output requires an MP4 path and a counting mode")
+        if args.output.exists() or args.output.is_symlink():
+            parser.error(f"output already exists: {args.output}")
     if args.deadband < 0:
         parser.error("--deadband cannot be negative")
     if not (args.draw_line or args.preview) and args.deadband >= min(
@@ -152,6 +158,26 @@ def draw_hud(frame, tracks: dict[int, Track], counter: GateCounter, in_direction
         cv2.putText(frame, "PARKING FULL", (460, 31), FONT, 0.58, (85, 100, 255), 2, cv2.LINE_AA)
 
 
+def open_recording(path: Path, fps: float) -> cv2.VideoWriter:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not isfinite(fps) or fps <= 0:
+        fps = 25.0
+    # Reserve the output so another run cannot overwrite it after argument validation.
+    with path.open("xb"):
+        pass
+    try:
+        writer = cv2.VideoWriter(
+            str(path), cv2.VideoWriter_fourcc(*"mp4v"), fps, (FRAME_WIDTH, FRAME_HEIGHT)
+        )
+        if writer.isOpened():
+            return writer
+        writer.release()
+        raise OSError(f"Could not open video output {path}.")
+    except (cv2.error, OSError):
+        path.unlink(missing_ok=True)
+        raise
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     source = int(args.source) if args.source.isdecimal() else args.source
@@ -161,6 +187,7 @@ def main(argv: list[str] | None = None) -> int:
     in_direction = args.in_direction
     counter = None
     capture = None
+    writer = None
     window_open = False
     seen_frame = False
     pending_frame = False
@@ -214,20 +241,25 @@ def main(argv: list[str] | None = None) -> int:
             if gate is not None and detector is not None:
                 if counter is None:
                     counter = GateCounter(gate, args.deadband, args.capacity, in_direction)
+                    if args.output is not None:
+                        writer = open_recording(args.output, capture.get(cv2.CAP_PROP_FPS))
                 tracks = tracker.update(
                     detector.detect(raw_frame, output_size=(FRAME_WIDTH, FRAME_HEIGHT))
                 )
                 counter.update(tracks)
                 frames += 1
+                if writer is not None or not args.headless:
+                    draw_hud(frame, tracks, counter, in_direction)
+                if writer is not None:
+                    writer.write(frame)
 
             if not args.headless:
-                if counter is not None:
-                    draw_hud(frame, tracks, counter, in_direction)
-                elif gate is not None:
-                    draw_gate(frame, gate, in_direction)
-                    draw_prompt(frame, "Preview  |  R to redraw  |  Q to quit")
-                elif selection:
-                    selection.draw(frame)
+                if counter is None:
+                    if gate is not None:
+                        draw_gate(frame, gate, in_direction)
+                        draw_prompt(frame, "Preview  |  R to redraw  |  Q to quit")
+                    elif selection:
+                        selection.draw(frame)
                 cv2.imshow(WINDOW, frame)
                 key = cv2.waitKey(30 if selecting_file else preview_delay) & 0xFF
                 if key in (ord("q"), 27):
@@ -240,7 +272,7 @@ def main(argv: list[str] | None = None) -> int:
                     elif args.preview and key == ord("r"):
                         selection = GateSelection(args.in_direction)
                         cv2.setMouseCallback(WINDOW, selection.on_mouse)
-    except (cv2.error, ValueError) as error:
+    except (cv2.error, OSError, ValueError) as error:
         print(f"GatePulse: {error}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:
@@ -248,6 +280,8 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         if capture is not None:
             capture.release()
+        if writer is not None:
+            writer.release()
         if window_open:
             cv2.destroyAllWindows()
 
