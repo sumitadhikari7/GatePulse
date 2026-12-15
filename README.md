@@ -12,19 +12,34 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-Place the custom two-class `best.onnx` in the repository root. To draw the gate on recorded footage and start counting, run:
+Place the custom two-class `best.onnx` in the repository root. GatePulse defaults to a 640 × 640 model input and uses a 640 × 480 preview for drawing the gate. To draw the gate on recorded footage and start counting, run:
 
 ```bash
 python -m gatepulse --source gate.mp4 --model best.onnx --draw-line
 ```
 
-Use `--line-x 320` in place of `--draw-line` for a fixed vertical gate. For a COCO-pretrained baseline, place `yolov8n.onnx` in the repository root and use the COCO class mapping. [Pretrained ONNX download](https://huggingface.co/Kalray/yolov8/blob/9db90102a6903f95ec4a5d6a67517d8d4300654a/yolov8n.onnx)
+Use `--line-x 320` in place of `--draw-line` for a fixed vertical gate. Add `--input-size 800 800` if your ONNX export uses an 800 × 800 input. For the COCO-pretrained baseline, place `yolov8n.onnx` in the repository root and use the COCO class mapping. [Pretrained ONNX download](https://huggingface.co/Kalray/yolov8/blob/9db90102a6903f95ec4a5d6a67517d8d4300654a/yolov8n.onnx)
 
 ```bash
 python -m gatepulse --source gate.mp4 --model yolov8n.onnx --coco --draw-line
 ```
 
+To combine your custom model with the 640 × 640 COCO model, use `--coco-assist`:
+
+```bash
+python -m gatepulse --source test-video.mp4 --model best.onnx \
+  --coco-assist yolov8n.onnx --draw-line --output test-video-combined.mp4
+```
+
+Combined mode prefers pretrained car boxes and custom motorcycle boxes. It keeps vehicles detected by either model and removes overlapping duplicates and fragments before tracking. The custom model uses a minimum confidence of 0.50 in this mode. A higher `--confidence` applies to both models. Running two models takes more CPU time per frame.
+
 Use `--source` with a webcam index or video path. Press **Q** or **Esc** to exit the window. Add `--headless` to run without a display and print the final totals, including totals by vehicle type. On Windows, activate the environment with `.venv\Scripts\Activate.ps1` in PowerShell.
+
+To save the bounding boxes, IDs, gate, and counters on an annotated MP4, use `--output counted.mp4`. For example:
+
+```bash
+python -m gatepulse --source gate.mp4 --model best.onnx --line-x 320 --headless --output counted.mp4
+```
 
 On Linux, a virtual camera can occupy index `0`. If the webcam fails to open, run `ls -l /dev/v4l/by-id/` and check where the physical camera's `video-index0` link points. For example, if it points to `../../video1`, use `--source 1`.
 
@@ -50,8 +65,8 @@ Counting starts after you confirm the entry side and applies to crossings betwee
 
 ![GatePulse architecture](docs/architecture.svg)
 
-1. **Capture and resize.** Read a frame with OpenCV and resize it to 640 × 480.
-2. **Detect.** Letterbox the frame to the ONNX input size, run CPU inference, suppress overlapping boxes per class, and map the car and motorcycle boxes back to frame coordinates.
+1. **Capture.** Read a frame with OpenCV and use a 640 × 480 preview for gate placement and tracking.
+2. **Detect.** Letterbox the source frame to the ONNX input size while preserving its aspect ratio. Run CPU inference and map the boxes to the preview coordinates. Suppress overlapping detections and combine likely front or rear fragments with the main vehicle box before tracking.
 3. **Track.** Compute the box centroids and match detections to tracks of the same class by Euclidean distance. Each track can match one detection per frame. Tracks survive short gaps in detection.
 4. **Count and render.** Count a crossing when an ID moves from one side of the gate's tolerance band to the other. Each track ID counts once. The HUD displays `INSIDE = max(0, IN - OUT)` and shows **PARKING FULL** at or above capacity.
 
@@ -70,7 +85,15 @@ Counters start at zero when the program starts. Start with an empty lot for a me
 
 ### Custom model training and results
 
-The custom YOLOv8n detector was trained from random initialization for 50 epochs on 827 training images. On 236 validation images, the selected checkpoint reached **0.841 mAP50** and **0.525 mAP50–95**. The notebook exported `best.onnx` and verified that OpenCV could run the graph.
+The original 640 × 640 YOLOv8n detector was trained from random initialization for 50 epochs on 827 training images. On 236 validation images, the selected checkpoint reached **0.841 mAP50** and **0.525 mAP50–95**. The notebook exported `best.onnx` and verified that OpenCV could run the graph.
 
 - [Dataset preparation, training settings, and export commands](docs/training.md)
 - [Validation metrics by class and ONNX input and output shapes](docs/model-validation.md)
+
+### CCTV fine-tuning and comparison
+
+The Colab notebook fine-tunes the published `best.pt`, verifies the 640 × 640 ONNX export in OpenCV, and can compare both checkpoints on the original parking-gate clip. The preparation script builds its input ZIPs locally from your Roboflow export and documented CCTV sources.
+
+- [CCTV fine-tuning notebook](notebooks/gatepulse_cctv_finetune.ipynb)
+- [Colab input preparation and source attribution](training/README.md)
+- [Held-out gate comparison](docs/model-validation.md#held-out-parking-gate-clip)
