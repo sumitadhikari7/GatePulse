@@ -1,6 +1,6 @@
 # GatePulse
 
-GatePulse counts cars and motorcycles as they cross a virtual gate in a webcam feed or recorded video. It runs YOLOv8n ONNX inference on the CPU and displays track IDs, entries, exits, estimated occupancy, and a parking-full alert.
+GatePulse counts cars and motorcycles as they cross a virtual gate in a webcam feed or recorded video. It runs YOLOv8n ONNX inference on the CPU and displays track IDs, IN and OUT totals for each vehicle class, estimated occupancy, and a parking-full alert.
 
 ## Run locally
 
@@ -39,6 +39,13 @@ To save the bounding boxes, IDs, gate, and counters on an annotated MP4, use `--
 
 ```bash
 python -m gatepulse --source gate.mp4 --model best.onnx --line-x 320 --headless --output counted.mp4
+```
+
+Use `--hide-gate` when you want the vehicle overlays and counters without the line and arrow. With `--draw-line`, the line stays visible during setup so you can position it and choose the entry side. Counting uses that gate after you confirm it.
+
+```bash
+python -m gatepulse --source test-video-extended.mp4 --model best.onnx \
+  --coco-assist yolov8n.onnx --draw-line --hide-gate --output gatepulse-demo.mp4
 ```
 
 On Linux, a virtual camera can occupy index `0`. If the webcam fails to open, run `ls -l /dev/v4l/by-id/` and check where the physical camera's `video-index0` link points. For example, if it points to `../../video1`, use `--source 1`.
