@@ -12,6 +12,63 @@ CUSTOM_LABELS = {0: "Car", 1: "Motorcycle"}
 COCO_LABELS = {2: "Car", 3: "Motorcycle"}
 
 
+def is_vehicle_part(whole: Detection, part: Detection) -> bool:
+    if whole.label != part.label:
+        return False
+
+    left, top, right, bottom = whole.box
+    part_left, part_top, part_right, part_bottom = part.box
+    width, height = right - left, bottom - top
+    part_width, part_height = part_right - part_left, part_bottom - part_top
+    area, part_area = width * height, part_width * part_height
+    if part_area > 0.80 * area or whole.confidence < 0.60 * part.confidence:
+        return False
+
+    overlap_width = max(0, min(right, part_right) - max(left, part_left))
+    overlap_height = max(0, min(bottom, part_bottom) - max(top, part_top))
+    if overlap_width * overlap_height >= 0.85 * part_area:
+        return True
+
+    # A front or rear fragment of a side-on vehicle can sit beside its main box.
+    # Require a narrow fragment at one edge with a similar ground contact height.
+    min_aspect = 1.35 if whole.label == "Car" else 1.0
+    if (
+        width < min_aspect * height
+        or part_width > 0.62 * width
+        or part_width > 0.85 * part_height
+        or overlap_height < 0.80 * part_height
+        or abs(bottom - part_bottom) > 0.18 * height
+        or part.confidence > whole.confidence + 0.08
+    ):
+        return False
+
+    near_left = part_left < left and abs(part_right - left) <= 0.30 * part_width
+    near_right = part_right > right and abs(part_left - right) <= 0.30 * part_width
+    return near_left or near_right
+
+
+def merge_vehicle_parts(detections: list[Detection]) -> list[Detection]:
+    def area(detection: Detection) -> int:
+        x1, y1, x2, y2 = detection.box
+        return (x2 - x1) * (y2 - y1)
+
+    remaining = sorted(enumerate(detections), key=lambda item: area(item[1]), reverse=True)
+    vehicles = []
+    while remaining:
+        (index, whole), *candidates = remaining
+        left, top, right, bottom = whole.box
+        remaining = []
+        for part_index, part in candidates:
+            if is_vehicle_part(whole, part):
+                x1, y1, x2, y2 = part.box
+                left, top = min(left, x1), min(top, y1)
+                right, bottom = max(right, x2), max(bottom, y2)
+            else:
+                remaining.append((part_index, part))
+        vehicles.append((index, Detection(whole.label, (left, top, right, bottom), whole.confidence)))
+    return [vehicle for _, vehicle in sorted(vehicles)]
+
+
 class YoloDetector:
     def __init__(
         self, model: Path, input_size: tuple[int, int], confidence: float,
@@ -97,4 +154,4 @@ class YoloDetector:
                     label, (x, y, x + box_width, y + box_height), confidences[index]
                 ))
 
-        return detections
+        return merge_vehicle_parts(detections)

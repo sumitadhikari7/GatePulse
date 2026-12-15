@@ -3,7 +3,7 @@ from unittest.mock import Mock
 
 import numpy as np
 
-from gatepulse.detection import CUSTOM_LABELS, YoloDetector
+from gatepulse.detection import CUSTOM_LABELS, YoloDetector, merge_vehicle_parts
 from gatepulse.tracking import Detection
 
 
@@ -30,3 +30,30 @@ class DetectorGeometryTest(unittest.TestCase):
         self.assertEqual(blob[0, 0, 140, 0], 0)
         self.assertEqual(blob[0, 0, 499, 0], 0)
         self.assertAlmostEqual(float(blob[0, 0, 500, 0]), 114 / 255)
+
+
+class VehiclePartTest(unittest.TestCase):
+    def test_merges_observed_car_front_and_motorcycle_fragments(self):
+        car = Detection("Car", (239, 208, 365, 295), 0.71)
+        car_front = Detection("Car", (358, 228, 408, 296), 0.48)
+        motorcycle = Detection("Motorcycle", (272, 221, 341, 287), 0.54)
+        motorcycle_front = Detection("Motorcycle", (337, 219, 377, 289), 0.38)
+
+        self.assertEqual(
+            merge_vehicle_parts([car, car_front, motorcycle, motorcycle_front]),
+            [
+                Detection("Car", (239, 208, 408, 296), 0.71),
+                Detection("Motorcycle", (272, 219, 377, 289), 0.54),
+            ],
+        )
+
+    def test_keeps_adjacent_full_vehicles_and_a_nearby_motorcycle(self):
+        car = Detection("Car", (100, 100, 250, 185), 0.8)
+        next_car = Detection("Car", (247, 100, 400, 185), 0.7)
+        motorcycle = Detection("Motorcycle", (232, 120, 275, 184), 0.6)
+        contained = Detection("Car", (110, 125, 156, 183), 0.9)
+
+        self.assertEqual(
+            merge_vehicle_parts([car, next_car, motorcycle, contained]),
+            [car, next_car, motorcycle],
+        )
