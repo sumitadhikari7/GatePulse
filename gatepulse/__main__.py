@@ -95,6 +95,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--iou", type=float, default=0.45, help="Overlap threshold for suppressing boxes")
     parser.add_argument("--headless", action="store_true", help="Process without opening a window")
     parser.add_argument("--output", type=Path, help="Save annotated frames to a new MP4 file")
+    parser.add_argument("--hide-gate", action="store_true", help="Hide the gate line and arrow while counting")
     args = parser.parse_args(argv)
 
     if any(size < 32 or size % 32 for size in args.input_size):
@@ -159,8 +160,10 @@ def draw_gate(frame, gate: GateLine, in_direction: str) -> None:
     cv2.putText(frame, "IN", (label_x, label_y), FONT, 0.45, GATE_COLOR, 1, cv2.LINE_AA)
 
 
-def draw_hud(frame, tracks: dict[int, Track], counter: GateCounter, in_direction: str) -> None:
-    draw_gate(frame, counter.gate, in_direction)
+def draw_hud(frame, tracks: dict[int, Track], counter: GateCounter, in_direction: str,
+             *, show_gate: bool = True) -> None:
+    if show_gate:
+        draw_gate(frame, counter.gate, in_direction)
     for track_id, track in tracks.items():
         if track.missed:
             continue
@@ -267,7 +270,7 @@ def main(argv: list[str] | None = None) -> int:
                 counter.update(tracks)
                 frames += 1
                 if writer is not None or not args.headless:
-                    draw_hud(frame, tracks, counter, in_direction)
+                    draw_hud(frame, tracks, counter, in_direction, show_gate=not args.hide_gate)
                 if writer is not None:
                     writer.write(frame)
 
