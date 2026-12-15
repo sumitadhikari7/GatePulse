@@ -3,7 +3,7 @@ from unittest.mock import Mock
 
 import numpy as np
 
-from gatepulse.detection import CUSTOM_LABELS, YoloDetector, merge_vehicle_parts
+from gatepulse.detection import CombinedDetector, CUSTOM_LABELS, YoloDetector, merge_vehicle_parts
 from gatepulse.tracking import Detection
 
 
@@ -57,3 +57,37 @@ class VehiclePartTest(unittest.TestCase):
             merge_vehicle_parts([car, next_car, motorcycle, contained]),
             [car, next_car, motorcycle],
         )
+
+
+class CombinedDetectorTest(unittest.TestCase):
+    def test_prefers_pretrained_cars_and_custom_motorcycles(self):
+        car = Detection("Car", (100, 100, 240, 190), 0.68)
+        car_fragment = Detection("Motorcycle", (106, 118, 155, 181), 0.82)
+        duplicate_car = Detection("Car", (101, 98, 239, 187), 0.90)
+        motorcycle = Detection("Motorcycle", (261, 112, 302, 173), 0.57)
+        duplicate_motorcycle = Detection("Motorcycle", (263, 119, 301, 174), 0.82)
+        custom = Mock()
+        pretrained = Mock()
+        custom.detect.return_value = [car_fragment, duplicate_car, motorcycle]
+        pretrained.detect.return_value = [car, duplicate_motorcycle]
+
+        combined = CombinedDetector(custom, pretrained)
+        frame = np.zeros((480, 640, 3), dtype=np.uint8)
+
+        self.assertEqual(combined.detect(frame, output_size=(640, 480)), [car, motorcycle])
+        custom.detect.assert_called_once_with(frame, output_size=(640, 480))
+        pretrained.detect.assert_called_once_with(frame, output_size=(640, 480))
+
+    def test_keeps_nearby_vehicles_found_by_only_one_model(self):
+        car = Detection("Car", (100, 100, 240, 190), 0.8)
+        next_car = Detection("Car", (224, 102, 360, 189), 0.7)
+        motorcycle = Detection("Motorcycle", (221, 156, 257, 203), 0.6)
+        custom = Mock()
+        pretrained = Mock()
+        custom.detect.return_value = [next_car]
+        pretrained.detect.return_value = [car, motorcycle]
+
+        frame = np.zeros((480, 640, 3), dtype=np.uint8)
+        detections = CombinedDetector(custom, pretrained).detect(frame)
+
+        self.assertEqual(detections, [car, motorcycle, next_car])

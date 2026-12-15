@@ -155,3 +155,45 @@ class YoloDetector:
                 ))
 
         return merge_vehicle_parts(detections)
+
+
+def same_vehicle(preferred: Detection, candidate: Detection) -> bool:
+    left, top, right, bottom = preferred.box
+    x1, y1, x2, y2 = candidate.box
+    overlap = max(0, min(right, x2) - max(left, x1)) * max(0, min(bottom, y2) - max(top, y1))
+    preferred_area = (right - left) * (bottom - top)
+    candidate_area = (x2 - x1) * (y2 - y1)
+    union = preferred_area + candidate_area - overlap
+    return (
+        overlap >= 0.50 * union
+        or overlap >= 0.85 * min(preferred_area, candidate_area)
+        or is_vehicle_part(preferred, candidate)
+    )
+
+
+class CombinedDetector:
+    def __init__(self, custom: YoloDetector, pretrained: YoloDetector):
+        self.custom = custom
+        self.pretrained = pretrained
+
+    def detect(
+        self, frame: np.ndarray, *, output_size: tuple[int, int] | None = None,
+    ) -> list[Detection]:
+        pretrained = self.pretrained.detect(frame, output_size=output_size)
+        custom = self.custom.detect(frame, output_size=output_size)
+        # Use the pretrained car boxes first, then prefer custom motorcycle
+        # boxes. Keep unmatched detections from the other model for each class.
+        groups = (
+            [detection for detection in pretrained if detection.label == "Car"],
+            [detection for detection in custom if detection.label == "Motorcycle"],
+            [detection for detection in pretrained if detection.label == "Motorcycle"],
+            [detection for detection in custom if detection.label == "Car"],
+        )
+        selected = []
+        for group in groups:
+            unmatched = [
+                candidate for candidate in group
+                if not any(same_vehicle(preferred, candidate) for preferred in selected)
+            ]
+            selected.extend(unmatched)
+        return selected

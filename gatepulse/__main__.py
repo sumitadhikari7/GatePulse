@@ -5,7 +5,7 @@ import sys
 
 import cv2
 
-from .detection import FRAME_HEIGHT, FRAME_WIDTH, YoloDetector
+from .detection import FRAME_HEIGHT, FRAME_WIDTH, CombinedDetector, YoloDetector
 from .tracking import CentroidTracker, GateCounter, GateLine, Track
 
 
@@ -73,7 +73,10 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="python -m gatepulse", description="Count cars and motorcycles at a virtual gate.")
     parser.add_argument("--source", default="0", help="Webcam index or video path (default: 0)")
     parser.add_argument("--model", type=Path, default=Path("best.onnx"))
-    parser.add_argument("--coco", action="store_true", help="Use the standard YOLOv8 COCO class IDs")
+    models = parser.add_mutually_exclusive_group()
+    models.add_argument("--coco", action="store_true", help="Use the standard YOLOv8 COCO class IDs")
+    models.add_argument("--coco-assist", type=Path, metavar="ONNX",
+                        help="Combine --model with a 640 x 640 COCO YOLOv8 detector")
     parser.add_argument("--input-size", type=int, nargs=2, metavar=("WIDTH", "HEIGHT"),
                         default=(640, 640), help="Static ONNX input size (default: 640 640)")
     placement = parser.add_mutually_exclusive_group()
@@ -115,7 +118,21 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
         parser.error("--confidence must be in (0, 1] and --iou must be in [0, 1]")
     if not args.preview and not args.model.is_file():
         parser.error(f"model file {args.model} is missing. See README.md for ONNX export instructions.")
+    if args.coco_assist is not None:
+        if args.preview:
+            parser.error("--coco-assist requires a counting mode")
+        if not args.coco_assist.is_file():
+            parser.error(f"COCO model file {args.coco_assist} is missing")
     return args
+
+
+def build_detector(args: argparse.Namespace) -> YoloDetector | CombinedDetector:
+    confidence = max(args.confidence, 0.50) if args.coco_assist is not None else args.confidence
+    primary = YoloDetector(args.model, tuple(args.input_size), confidence, args.iou, args.coco)
+    if args.coco_assist is None:
+        return primary
+    pretrained = YoloDetector(args.coco_assist, (640, 640), args.confidence, args.iou, coco=True)
+    return CombinedDetector(primary, pretrained)
 
 
 def draw_prompt(frame, message: str) -> None:
@@ -194,11 +211,7 @@ def main(argv: list[str] | None = None) -> int:
     frames = 0
 
     try:
-        detector = None
-        if not args.preview:
-            detector = YoloDetector(
-                args.model, tuple(args.input_size), args.confidence, args.iou, args.coco
-            )
+        detector = None if args.preview else build_detector(args)
         capture = cv2.VideoCapture(source)
         if not capture.isOpened():
             if isinstance(source, int):
