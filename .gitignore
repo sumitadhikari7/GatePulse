@@ -7,5 +7,6 @@ GatePulse*.zip
 *.onnx
 !/best.onnx
 *.pt
+!/best.pt
 /datasets/
 /runs/
