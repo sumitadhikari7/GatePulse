@@ -12,7 +12,7 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-Place the custom two-class `best.onnx` in the repository root. GatePulse defaults to a 640 × 640 model input and uses a 640 × 480 preview for drawing the gate. To draw the gate on recorded footage and start counting, run:
+The included two-class `best.onnx` takes a 640 × 640 model input. GatePulse uses a 640 × 480 preview for drawing the gate. Replace `gate.mp4` with the path to your recording.
 
 ```bash
 python -m gatepulse --source gate.mp4 --model best.onnx --draw-line
@@ -84,7 +84,7 @@ Counters start at zero when the program starts. Start with an empty lot for a me
 | Stage | Work | Deliverable |
 | --- | --- | --- |
 | 1. Data acquisition | Source labeled images or annotate footage from the gate. Split by recording to avoid putting adjacent frames in training and validation. | YOLO images and labels |
-| 2. Model training | Train YOLOv8n from fresh weights on labeled car and motorcycle images. | `best.pt` |
+| 2. Model training | Train YOLOv8n on labeled car and motorcycle images and fine-tune the selected checkpoint. | `best.pt` |
 | 3. CPU export | Export a static, raw-output ONNX detection model. | `best.onnx` |
 | 4. Video ingestion | Capture a webcam or video file with OpenCV. | 640 × 480 frames |
 | 5. Tracking and rules | Associate centroids across frames and evaluate gate crossings. | IN, OUT, and INSIDE totals |
@@ -92,14 +92,20 @@ Counters start at zero when the program starts. Start with an empty lot for a me
 
 ### Custom model training and results
 
-The original 640 × 640 YOLOv8n detector was trained from random initialization for 50 epochs on 827 training images. On 236 validation images, the selected checkpoint reached **0.841 mAP50** and **0.525 mAP50–95**. The notebook exported `best.onnx` and verified that OpenCV could run the graph.
+The published `best.pt` and `best.onnx` come from the road-level fine-tuning run. It used **1,995 training images** from the Roboflow v2 split and two supplemental datasets. All three runs used 640 × 640 model inputs.
+
+| Run | Training images | Validation images | Epochs | mAP50 | mAP50–95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original v1, trained from scratch | 827 | 236 | 50 | 0.841 | 0.525 |
+| v2 multiview, trained from scratch | 1,846 | 527 | 60 | 0.886 | 0.602 |
+| Road-level fine-tuning, published weights | 1,995 | 527 | 20 | 0.888 | 0.605 |
 
 - [Dataset preparation, training settings, and export commands](docs/training.md)
 - [Validation metrics by class and ONNX input and output shapes](docs/model-validation.md)
 
 ### CCTV fine-tuning and comparison
 
-The Colab notebook fine-tunes the published `best.pt`, verifies the 640 × 640 ONNX export in OpenCV, and can compare both checkpoints on the original parking-gate clip. The preparation script builds its input ZIPs locally from your Roboflow export and documented CCTV sources.
+The CCTV follow-up has a prepared dataset of 2,679 training images and 50 validation images. The Colab notebook starts from the published `best.pt`, verifies the new 640 × 640 ONNX export in OpenCV, and can compare both models on the original parking-gate clip. The preparation script builds its input ZIPs locally from your Roboflow export and documented CCTV sources.
 
 - [CCTV fine-tuning notebook](notebooks/gatepulse_cctv_finetune.ipynb)
 - [Colab input preparation and source attribution](training/README.md)

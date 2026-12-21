@@ -1,17 +1,17 @@
 # Custom detector validation
 
-GatePulse’s original custom YOLOv8n model completed 50 epochs of training from random initialization on a Colab Tesla T4 in approximately 16 minutes. The figures below come from the saved training notebook. The published weights are the later road-level fine-tuned checkpoint used in the gate comparison.
+The figures below come from the saved training notebooks. The published weights are from the road-level fine-tuning run used in the gate comparison.
 
-## Dataset
+## Original v1 run
+
+GatePulse’s original custom YOLOv8n model completed 50 epochs of training from random initialization on a Colab Tesla T4 in approximately 16 minutes.
 
 | Split | Images | Background images | Car boxes | Motorcycle boxes |
 | --- | ---: | ---: | ---: | ---: |
 | Training | 827 | 6 | 12,837 | 12,178 |
 | Validation | 236 | 3 | 3,660 | 3,471 |
 
-## Detection results
-
-The notebook evaluated the selected `best.pt` checkpoint on the 236-image validation split.
+The notebook evaluated the original checkpoint on the 236-image validation split.
 
 | Class | Labeled instances | Precision | Recall | AP50 | AP50–95 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -21,9 +21,17 @@ The notebook evaluated the selected `best.pt` checkpoint on the 236-image valida
 
 AP50 measures detection quality at an intersection-over-union threshold of 0.50. AP50–95 averages across thresholds from 0.50 to 0.95. The overall mAP averages the per-class AP. Motorcycle recall was lower than car recall on this split.
 
-The notebook exported `best.onnx` from `best.pt` and verified that OpenCV could run a forward pass. The graph accepts a `(1, 3, 640, 640)` input and returns raw predictions with shape `(1, 6, 8400)`. The six channels contain four box coordinates and two class scores.
+## Published road-level checkpoint
 
-These metrics describe object detection on the validation images. Measuring the end-to-end counter requires comparing GatePulse’s IN and OUT events with a manual tally on a separate recording.
+The v2 model trained from random initialization for 60 epochs on 1,846 Roboflow v2 training images. The road-level run started from that checkpoint and fine-tuned for 20 epochs on 1,995 images. It used the same 1,846 Roboflow v2 images plus 103 internet-view images and 46 road-level supplement images. Both runs evaluated on the same 527-image Roboflow v2 validation split.
+
+| Class | v2 AP50 | Road-level AP50 | v2 AP50–95 | Road-level AP50–95 |
+| --- | ---: | ---: | ---: | ---: |
+| All classes (mAP) | 0.886 | 0.888 | 0.602 | 0.605 |
+| Car | 0.910 | 0.911 | 0.677 | 0.681 |
+| Motorcycle | 0.861 | 0.864 | 0.527 | 0.530 |
+
+The road-level notebook exported the published `best.onnx` from `best.pt` and verified an OpenCV forward pass. The graph accepts `(1, 3, 640, 640)` and outputs `(1, 6, 8400)`. The six channels contain four box coordinates and two class scores.
 
 ## Held-out parking-gate clip
 

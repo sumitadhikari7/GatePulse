@@ -1,6 +1,6 @@
 # Train the GatePulse detector
 
-GatePulse’s two-class YOLOv8n detector was trained from random initialization on a custom dataset. This guide records the steps and settings from the local training notebook. The [validation report](model-validation.md) records the results.
+This guide records the original GatePulse run, which trained a two-class YOLOv8n detector from random initialization. The validation report covers both that run and the later fine-tuning run that produced the published checkpoint. [Model validation](model-validation.md)
 
 ## Prepare the dataset
 
